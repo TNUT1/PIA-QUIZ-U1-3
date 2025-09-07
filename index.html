@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PIA – Parcial 1 | Mega‑Quiz 70 preguntas (U1 • U2 • U3)</title>
+<style>
+  :root{--bg:#0b0e14;--card:#151a24;--ink:#e9eef5;--mut:#9aa4b2;--ok:#1fbe74;--bad:#ff4d4f;--bd:#2a3246;--accent:#6ea8fe}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Segoe UI,Roboto,Arial}
+  header{position:sticky;top:0;z-index:9;background:#0b0e14cc;border-bottom:1px solid var(--bd);backdrop-filter:blur(6px)}
+  .wrap{max-width:1200px;margin:0 auto;padding:16px}
+  h1{margin:0 0 6px;font-size:1.15rem}
+  .mut{color:var(--mut)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .pill{border:1px solid var(--bd);border-radius:999px;padding:6px 10px;color:var(--mut)}
+  button,select,input{border:1px solid var(--bd);border-radius:10px;background:#0f1524;color:var(--ink);padding:8px 12px;font-weight:600;cursor:pointer}
+  button:hover,select:hover{border-color:var(--accent)}
+  .tabs{display:flex;gap:8px;margin-top:10px}
+  .tab{border:1px solid var(--bd);background:#121a2f;color:var(--ink);padding:8px 12px;border-radius:999px;cursor:pointer}
+  .tab.active{background:#1b2441;border-color:#3f5aa5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin:16px auto}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+  .qhead{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+  .qno{font-variant-numeric:tabular-nums;background:#0f1524;border:1px solid var(--bd);color:#9cc0ff;padding:2px 8px;border-radius:8px}
+  .tag{margin-left:auto;color:#aeb7ff;font-size:.75rem;border:1px solid var(--bd);border-radius:8px;padding:2px 8px}
+  .options{display:flex;flex-direction:column;gap:8px}
+  .opt{border:1px solid var(--bd);background:#0f1524;border-radius:10px;padding:9px 10px;display:flex;gap:10px;align-items:center;cursor:pointer}
+  .opt .letter{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;border:1px solid var(--bd);background:#151a2c;color:#9aa4b2;font-weight:700}
+  .opt.right{border-color:var(--ok);background:rgba(31,190,116,.08)} .opt.right .letter{background:var(--ok);border-color:var(--ok);color:#00180c}
+  .opt.wrong{border-color:var(--bad);background:rgba(255,77,79,.08)} .opt.wrong .letter{background:var(--bad);border-color:var(--bad);color:#1d0000}
+  .explain{margin-top:8px;color:var(--mut);font-size:.9rem}
+  .footer{display:flex;justify-content:space-between;align-items:center;color:var(--mut);margin:8px 0 18px}
+  .legend{display:flex;gap:10px;align-items:center}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .ok{background:var(--ok)} .bad{background:var(--bad)}
+  .fab{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:10}
+  .accent{background:#1b2441}
+  @media (max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>PIA – Parcial 1 • Mega‑Quiz (70 preguntas) por bloques</h1>
+    <div class="mut">Bloques: <b>U1</b> (Intro/Condiciones/UP), <b>U2</b> (Lácteos), <b>U3</b> (Carnes). Verde=correcta, Rojo=incorrectas. Barajá, filtrá y buscá.</div>
+    <div class="row" style="margin-top:8px">
+      <span class="pill">Preguntas: <b id="count">0</b></span>
+      <span class="pill">Contestadas: <b id="answered">0</b></span>
+      <span class="pill">Correctas: <b id="right">0</b></span>
+      <button id="shuffle" class="accent">Barajar opciones</button>
+      <button id="reset">Reiniciar</button>
+      <span class="pill">Buscar: <input id="search" placeholder="ej. helada, UHT, trazabilidad, 48 kg" /></span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="U1">U1</button>
+      <button class="tab" data-tab="U2">U2</button>
+      <button class="tab" data-tab="U3">U3</button>
+      <button class="tab" data-tab="ALL">Todas</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="grid" class="grid"></div>
+  <div class="footer">
+    <div class="legend"><span class="dot ok"></span> Correcta <span class="dot bad" style="margin-left:12px"></span> Incorrecta</div>
+    <div>Progreso: <b id="progress">0</b>%</div>
+  </div>
+</main>
+<div class="fab">
+  <button id="toTop">⬆️ Arriba</button>
+  <button id="toBot">⬇️ Abajo</button>
+</div>
+<script>
+// ===== Banco de preguntas por bloques (U1/U2/U3) =====
+// Estructura: {unit:'U1|U2|U3', q:'', options:['A','B','C','D'], correct:idx, explain:''}
+const BANK = [
+  // ==================== U1 (24) ====================
+  {unit:'U1', q:'Helada “negra” se caracteriza por…', options:['Baja humedad, sin escarcha visible; daño intracelular','Escarcha blanca sobre hojas','Lluvia helada que se congela en superficie','Fenómeno exclusivo de invernáculos'], correct:0, explain:'Sin escarcha por baja humedad; daños tisulares internos.'},
+  {unit:'U1', q:'Proporciones guía de suelo fértil:', options:['45% mineral • 5% MO • 25% agua • 25% aire','60% mineral • 10% MO • 15% agua • 15% aire','30% mineral • 10% MO • 30% agua • 30% aire','80% mineral • 5% MO • 10% agua • 5% aire'], correct:0, explain:'Valores orientativos clásicos.'},
+  {unit:'U1', q:'Práctica que reduce erosión del suelo:', options:['Cobertura vegetal / siembra directa','Barbecho desnudo prolongado','Pendientes sin terrazas','Riego intensivo en laderas'], correct:0, explain:'La cobertura protege del impacto de gotas y escurrimiento.'},
+  {unit:'U1', q:'Campo natural en Uruguay es…', options:['Comunidad de gramíneas y leguminosas nativas','Pradera perenne sembrada pura','Monocultivo anual','Barbecho químico'], correct:0, explain:'Base forrajera histórica del sistema ganadero.'},
+  {unit:'U1', q:'Verdeos anuales son…', options:['Especies anuales para oferta estacional (avena/raigrás; sorgo/maíz)','Praderas perennes 3–6 años','Campo natural sin intervención','Leguminosas puras'], correct:0, explain:'Elevan producción estacional; mayor costo por kg MS.'},
+  {unit:'U1', q:'Riesgo de lluvias intensas:', options:['Erosión hídrica y eutrofización por arrastre de P','Aumento permanente de P disponible','Reducción de cianobacterias','Mejora de capacidad de campo'], correct:0, explain:'Escurrimiento arrastra suelo y nutrientes a cursos de agua.'},
+  {unit:'U1', q:'Objetivo central del procesamiento:', options:['Extender vida útil y asegurar inocuidad','Aumentar sodio necesariamente','Eliminar vitaminas','Bajar siempre el costo'], correct:0, explain:'Conservación, seguridad y practicidad; impacto depende del proceso.'},
+  {unit:'U1', q:'Método de conservación biológico:', options:['Fermentación','Pasteurización','Congelación','Liofilización'], correct:0, explain:'Uso de MO beneficiosos.'},
+  {unit:'U1', q:'Liofilización se basa en…', options:['Sublimación del hielo (baja T y presión)','Secado convectivo alta T','Evaporación en ebullición','Oxidación controlada'], correct:0, explain:'Congelación + vacío → sublimación del hielo.'},
+  {unit:'U1', q:'Siembra directa implica…', options:['Implantar cultivo sin voltear suelo, manteniendo cobertura','Arar y rastrar profundamente','Dejar barbecho desnudo','Riego por inundación'], correct:0, explain:'Minimiza disturbio y erosión.'},
+  {unit:'U1', q:'UP (NOVA) se caracteriza por…', options:['Formulación con ingredientes refinados + aditivos cosméticos','Mínima intervención (lavado/corte)','Solo cocción doméstica','Producto artesanal sin sal'], correct:0, explain:'Saborizantes/colorantes/emulsionantes, etc.'},
+  {unit:'U1', q:'Procesados (no UP) suelen…', options:['Agregar sal/azúcar/aceite a una matriz simple','Exigir aditivos cosméticos','Alterar profundamente la matriz','Ser siempre fritos'], correct:0, explain:'Procesado puede sumar ingredientes culinarios.'},
+  {unit:'U1', q:'Rotulado frontal (UY 272/018 y 34/021) busca…', options:['Advertir excesos de nutrientes críticos','Promover marcas locales','Medir inocuidad microbiológica','Exigir trazabilidad a todo alimento'], correct:0, explain:'Herramienta poblacional para decisiones rápidas.'},
+  {unit:'U1', q:'Impacto frecuente de UP en dieta:', options:['Alta densidad energética y baja de nutrientes protectores','Más fibra intrínseca','Menos azúcares libres','Perfil de AG naturalmente equilibrado'], correct:0, explain:'Hiperpalatables; sal/azúcares/grasas altos.'},
+  {unit:'U1', q:'Método físico de conservación:', options:['Congelación','Acidificación con vinagre','Fermentación alcohólica','Curado con nitritos'], correct:0, explain:'Físico vs químico/biológico.'},
+  {unit:'U1', q:'Introducción a industrialización incluye…', options:['Objetivos, etapas básicas y efectos en calidad','Solo recetas de cocina','Normas tributarias','Técnicas de riego'], correct:0, explain:'Marco general de procesos y su influencia en calidad.'},
+  {unit:'U1', q:'Secado convectivo se caracteriza por…', options:['Remoción de agua por aire caliente y gradiente de presión de vapor','Sublimación en vacío','Cambio de fase sólido→gas sin paso líquido','Esterilización total'], correct:0, explain:'Secado por convección/evaporación.'},
+  {unit:'U1', q:'Ahumado combina principalmente…', options:['Acción química (compuestos del humo) + deshidratación parcial','Fermentación alcohólica','Irradiación ionizante','Ultrafiltración'], correct:0, explain:'Fenoles, aldehídos y menor aw.'},
+  {unit:'U1', q:'Acidificación conserva porque…', options:['Reduce pH y limita crecimiento microbiano','Aumenta aw','Oxida vitaminas intencionalmente','Agrega oxígeno disuelto'], correct:0, explain:'pH bajo limita patógenos y alterantes.'},
+  {unit:'U1', q:'En salazón y curado, el NaCl…', options:['Reduce aw por efecto osmótico','Aumenta aw','Inactiva agua ligada a proteínas','Eleva pH'], correct:0, explain:'Menor disponibilidad de agua para MO.'},
+  {unit:'U1', q:'Fermentaciones lácticas típicas aportan…', options:['Ácido láctico, disminución de pH y sabor característico','Elevación de pH','Oxidación lipídica','Desnitrificación'], correct:0, explain:'Conservación + perfil sensorial.'},
+  {unit:'U1', q:'En Uruguay, suelos frecuentemente son…', options:['Relativamente pobres en fósforo disponible','Excesivamente salinos en todo el país','Ricos en N mineral permanentemente','Altamente volcánicos'], correct:0, explain:'Limitante histórica → reposición/fósforo.'},
+  {unit:'U1', q:'Pasturas perennes implantadas suelen…', options:['Mejorar oferta forrajera estable 3–6 años','Producir solo en invierno','Ser inferiores al campo natural','Imposibilitar rotaciones'], correct:0, explain:'Mayor producción y estabilidad.'},
+  {unit:'U1', q:'Conservación de forrajes incluye…', options:['Heno y ensilaje','Fermentación alcohólica de granos','Solo secado solar de granos','Hervido del pasto'], correct:0, explain:'Permite puentes forrajeros.'},
+
+  // ==================== U2 (23) ====================
+  {unit:'U2', q:'Pasteurización busca…', options:['Reducir patógenos manteniendo calidad','Esterilizar por completo','Aumentar lactosa','Eliminar caseína'], correct:0, explain:'Tratamiento térmico suave para inocuidad.'},
+  {unit:'U2', q:'UHT típico…', options:['135–150°C por segundos + envasado aséptico','63°C por 30 min','Hervor 100°C por 10 min','Pasteurización en botella abierta'], correct:0, explain:'Alta T/tiempo corto + envase aséptico → larga vida útil.'},
+  {unit:'U2', q:'Homogeneización produce…', options:['Glóbulos grasos más pequeños; emulsión estable','Coagulación proteica irreversible','Hidrólisis de lactosa','Aumento de acidez por fermentación'], correct:0, explain:'Proceso mecánico a alta presión.'},
+  {unit:'U2', q:'En leche descremada disminuyen sobre todo…', options:['Vitaminas liposolubles (A, D, E, K)','Calcio','Lactosa','Proteínas séricas'], correct:0, explain:'Se remueve la fase grasa con lipovitamínas.'},
+  {unit:'U2', q:'Vitaminas más sensibles al calor en leche:', options:['Hidrosolubles (C, B1, B6, B12, fólico)','Liposolubles (A, D, E, K)','Minerales (Ca, P)','Ninguna'], correct:0, explain:'Termolábiles; depende de T×t y luz.'},
+  {unit:'U2', q:'Reacción de Maillard en lácteos requiere…', options:['Azúcares reductores + aminoácidos + calor','Solo grasa y agua','pH < 3','Vacío absoluto'], correct:0, explain:'Interacción azúcares-proteínas bajo calor.'},
+  {unit:'U2', q:'Yogur se obtiene por…', options:['Fermentación láctica (Streptococcus/Lactobacillus)','Cuajado enzimático con renina','Desuerado por calor severo','Ultrafiltración'], correct:0, explain:'Lactosa → ácido láctico; gel proteico.'},
+  {unit:'U2', q:'Queso: el cuajado enzimático actúa sobre…', options:['k‑caseína (micelas de caseína)','Lactosa','Grasa láctea','Ácido láctico'], correct:0, explain:'Ruptura de k‑caseína permite coagulación de micelas.'},
+  {unit:'U2', q:'Quesos madurados desarrollan sabor por…', options:['Proteólisis y lipólisis controladas','Hidrólisis completa de lactosa a ácido cítrico','Aumento de agua libre','Oxidación acelerada de minerales'], correct:0, explain:'Enzimas de leche y MO específicos.'},
+  {unit:'U2', q:'Dulce de leche: variable crítica tecnológica:', options:['Control de °Brix/sólidos y Maillard','Fermentación alcohólica','UHT previo obligatorio','Inoculación de cultivos termófilos'], correct:0, explain:'Concentración, T×t y pH definen color/sabor.'},
+  {unit:'U2', q:'Cristalización grosera en dulce de leche se previene…', options:['Controlando lactosa y agitación adecuada','Bajando sólidos al mínimo','Añadiendo más agua al final','Evitando todo movimiento'], correct:0, explain:'Cristales finos → textura lisa.'},
+  {unit:'U2', q:'Helados: “overrun” refiere a…', options:['Incorporación de aire durante congelado/batido','% lactosa libre','Velocidad de pasteurización','% suero en polvo'], correct:0, explain:'Afecta textura y rendimiento.'},
+  {unit:'U2', q:'Helados cremosos logran microestructura por…', options:['Control de cristales de hielo y distribución de aire','Exceso de agua libre','No usar estabilizantes jamás','Evitar cualquier batido'], correct:0, explain:'Tamaño de cristal pequeño + fase grasa/emulsión.'},
+  {unit:'U2', q:'Polvo de leche: estabilidad depende de…', options:['Baja actividad de agua (humedad final)','Alta agua ligada','Ausencia total de proteínas','Más lactosa libre'], correct:0, explain:'Aw baja limita reacciones y MO.'},
+  {unit:'U2', q:'UHT vs pasteurizada – diferencia clave:', options:['Vida útil a temperatura ambiente vs cadena de frío','UHT usa menor temperatura','Ambas requieren frío','UHT tiene más calcio'], correct:0, explain:'UHT comercialmente estéril en envase aséptico.'},
+  {unit:'U2', q:'Sinéresis en yogur aumenta cuando…', options:['Gel débil/daño por agitación o control deficiente','Aumentan sólidos totales','Gel bien estabilizado','Incubación correcta'], correct:0, explain:'Drenado de suero por gel poco estable.'},
+  {unit:'U2', q:'Proteínas lácteas: efecto del calor intenso:', options:['Desnaturalización parcial; posible reducción de lisina disponible','Aumento de valor biológico','Hidrólisis completa a AA','Sin efecto'], correct:0, explain:'Interacciones Maillard con lisina; cambios funcionales.'},
+  {unit:'U2', q:'Leche fortificada descremada puede requerir…', options:['Reposición de vitaminas A y D','Más lactosa agregada','Aumento de sodio siempre','Eliminación de Ca'], correct:0, explain:'Reposición de liposolubles retiradas con la grasa.'},
+  {unit:'U2', q:'Problema sanitario frecuente en tambos:', options:['Mastitis','Triquinosis endémica','Botulismo en agua potable','Brucelosis erradicada'], correct:0, explain:'Impacta recuentos y rendimiento industrial.'},
+  {unit:'U2', q:'Leche en polvo instantánea se logra con…', options:['Aglomeración para mejorar reconstitución','Eliminar toda grasa','Evaporación sin atomización','Añadir sal exclusivamente'], correct:0, explain:'Granulometría adecuada y humectabilidad.'},
+  {unit:'U2', q:'Caseínas forman…', options:['Micelas estabilizadas por k‑caseína','Estructuras fibrosas tipo gluten','Cristales de lactosa','Micelas de calcio insolubles únicamente'], correct:0, explain:'Estructuras coloidales claves en lácteos.'},
+  {unit:'U2', q:'Lactosa es…', options:['Disacárido reductor (glucosa+galactosa)','Monosacárido no reductor','Ácido orgánico','Alcohol de azúcar'], correct:0, explain:'Azúcar reductor → participa en Maillard.'},
+  {unit:'U2', q:'Perdidas vitamínicas se minimizan con…', options:['T alta/tiempo muy corto (HTST) y envase protector de luz','T baja/tiempo largo','Exposición UV','Agitación excesiva post‑tratamiento'], correct:0, explain:'Menor carga térmica y protección lumínica.'},
+
+  // ==================== U3 (23) ====================
+  {unit:'U3', q:'Consumo de carne vacuna (INAC 2024/25):', options:['≈ 48 kg/hab/año','≈ 60 kg/hab/año','≈ 35 kg/hab/año','≈ 80 kg/hab/año'], correct:0, explain:'Dato actualizado en presentaciones oficiales.'},
+  {unit:'U3', q:'Engorde predominante para faena:', options:['A pasto (naturales/sembradas)','Exclusivo feedlot','Establos con hormonas','Solo granos importados'], correct:0, explain:'Sistema pastoril dominante en Uruguay.'},
+  {unit:'U3', q:'Trazabilidad individual obligatoria rige…', options:['Desde 2006','Desde 1990','Solo pedigree','Solo para exportación UE'], correct:0, explain:'Sistema nacional nacimiento→faena.'},
+  {unit:'U3', q:'Ventaja nutricional a pasto vs feedlot:', options:['Menor IM y mejor perfil ω‑3/CLA','Más colesterol siempre','Más sodio intrínseco','Sin hierro hemo'], correct:0, explain:'Mejor perfil de AG; variabilidad según dieta.'},
+  {unit:'U3', q:'Prohibido por ley en producción cárnica:', options:['Uso de hormonas/promotores de crecimiento','Vacunación anti‑aftosa','Trazabilidad electrónica','Buenas prácticas de bienestar'], correct:0, explain:'Hormonas prohibidas; Uruguay vacuna contra aftosa.'},
+  {unit:'U3', q:'Categoría básica para faena:', options:['Novillo','Vaca de cría','Toro','Ternero lactante'], correct:0, explain:'Novillo (macho castrado).'},
+  {unit:'U3', q:'Tasa de extracción define:', options:['Faena/stock total','Preñadas/entoradas','Señalada/encarneradas','Ganancia diaria de peso'], correct:0, explain:'Indicador macro de eficiencia.'},
+  {unit:'U3', q:'Rol del Lic. en Nutrición en industria cárnica:', options:['Aseguramiento de calidad/inocuidad y recomendaciones de consumo','Formular hormonas de engorde','Habilitar frigoríficos MGAP','Fijar aranceles'], correct:0, explain:'Calidad, inocuidad, trazabilidad, salud pública.'},
+  {unit:'U3', q:'PCC típico en faena/industria cárnica:', options:['Control de temperatura y contaminación fecal','Aplicación de colorantes','Aumento de sodio intrínseco','Hervido doméstico'], correct:0, explain:'Puntos críticos de proceso para inocuidad.'},
+  {unit:'U3', q:'Bienestar animal en pre‑faena busca…', options:['Reducir estrés → mejor calidad e inocuidad','Aumentar pH final','Incrementar DFD a propósito','Evitar trazabilidad'], correct:0, explain:'Menos PSE/DFD; mejora rendimiento y calidad.'},
+  {unit:'U3', q:'Frigorífico: maduración apunta a…', options:['Mejorar terneza por proteólisis controlada','Aumentar agua libre','Elevar carga microbiana','Eliminar hierro hemo'], correct:0, explain:'Proteasas endógenas ablandan la carne.'},
+  {unit:'U3', q:'Envasado al vacío en carnes:', options:['Reduce O2 → menor oxidación y aerobios','Aumenta oxidación de lípidos','Eleva crecimiento de aerobios','Sustituye la cadena de frío'], correct:0, explain:'Extiende vida útil junto a frío.'},
+  {unit:'U3', q:'Fuente de hierro hemo importante:', options:['Carne vacuna','Leche UHT','Yogur','Pan blanco'], correct:0, explain:'Biodisponibilidad superior al no‑hemo.'},
+  {unit:'U3', q:'Control de aftosa en Uruguay:', options:['Vacunación periódica (libre con vacunación)','Sin vacunación (erradicada)','Antibióticos en ración','Solo cuarentena en puertos'], correct:0, explain:'Política sanitaria vigente.'},
+  {unit:'U3', q:'Riesgo principal de carne picada mal cocida:', options:['Patógenos (p. ej., STEC) por mayor superficie y mezcla','Exceso de sodio intrínseco','Pérdida total de vitaminas','Ausencia de hierro'], correct:0, explain:'Cocción segura ≥ 70–75 °C en centro.'},
+  {unit:'U3', q:'Etiqueta “carne a pasto” implica…', options:['Alimentación mayoritaria en pasturas; mejor perfil AG','Alimento libre de proteínas','Sin cadena de frío','Producto sin inspección'], correct:0, explain:'Asociado a perfiles más insaturados.'},
+  {unit:'U3', q:'Trazabilidad permite…', options:['Rastrear animal desde nacimiento a faena','Evitar controles sanitarios','Reemplazar BPM','Ocultar origen'], correct:0, explain:'Facilita recalls y confianza de mercados.'},
+  {unit:'U3', q:'pH post‑mortem normal de carne bovina alcanza…', options:['≈ 5,4–5,8 tras rigor','≈ 7,0 sostenido','≈ 4,0','Permanece en 6,8'], correct:0, explain:'Glucólisis post‑mortem → caída de pH.'},
+  {unit:'U3', q:'Carne DFD se asocia a…', options:['Estrés prolongado pre‑faena (pH alto, baja vida útil)','Sobrecocción doméstica','Exceso de grasa intramuscular','Consumir crudo'], correct:0, explain:'pH alto, color oscuro, mayor riesgo microbiano.'},
+  {unit:'U3', q:'Carne PSE típicamente presenta…', options:['pH bajo rápido y exudado (pálida, blanda, exudativa)','pH alto sostenido','Color muy oscuro y seco','Alta capacidad de retención de agua'], correct:0, explain:'Más común en cerdos/aves; concepto tecnológico.'},
+  {unit:'U3', q:'Huecos en control sanitario pueden causar…', options:['Mayor riesgo de patógenos y recalls','Aumento de hierro hemo','Menos necesidad de frío','Más terneza'], correct:0, explain:'Inocuidad depende de BPM/HACCP.'},
+  {unit:'U3', q:'Cocción segura de hamburguesas requiere…', options:['Temperatura interna ≥ 70–75 °C','Sellado superficial breve','Solo coloración externa','Refrigeración previa prolongada'], correct:0, explain:'Destruir patógenos en el centro del producto.'},
+  {unit:'U3', q:'Fuente principal de CLA en dieta uruguaya:', options:['Carne y lácteos de rumiantes a pasto','Aceites refinados','Frutas cítricas','Legumbres'], correct:0, explain:'Deriva del rumen; más a pasto.'},
+];
+
+// ===== Utilidades =====
+const $ = (s)=>document.querySelector(s); const $$ = (s)=>Array.from(document.querySelectorAll(s));
+const letter = (i)=>String.fromCharCode(65+i);
+const shuffle = (arr)=>arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function shuffleOptions(item){ const idx=[0,1,2,3]; const s=shuffle(idx); return {...item, options:s.map(i=>item.options[i]), correct:s.indexOf(item.correct)} }
+
+let MASTER = BANK.map(shuffleOptions); // opciones barajadas al inicio
+let VIEW = [...MASTER];
+const state = {answered:0,right:0,locked:new Set(), tab:'U1', term:''};
+
+function render(){
+  const grid = $('#grid'); grid.innerHTML='';
+  const items = VIEW.filter(x=> (state.tab==='ALL'||x.unit===state.tab) && (!state.term || (x.q+" "+x.options.join(' ')).toLowerCase().includes(state.term)) );
+  items.forEach((q,ix)=>{
+    const card=document.createElement('div'); card.className='card'; card.dataset.key=q.unit+'::'+q.q;
+    const head=document.createElement('div'); head.className='qhead';
+    head.innerHTML=`<span class="qno">${ix+1}</span><div>${q.q}</div><span class="tag">${q.unit}</span>`; card.appendChild(head);
+    const opts=document.createElement('div'); opts.className='options';
+    q.options.forEach((txt,i)=>{
+      const el=document.createElement('div'); el.className='opt'; el.dataset.key=card.dataset.key; el.dataset.i=i; el.innerHTML=`<span class="letter">${letter(i)}</span><div>${txt}</div>`; el.addEventListener('click',onPick); opts.appendChild(el);
+    });
+    const ex=document.createElement('div'); ex.className='explain';
+    card.appendChild(opts); card.appendChild(ex); grid.appendChild(card);
+  });
+  $('#count').textContent = items.length; updateHUD(items.length);
+}
+
+function onPick(ev){
+  const opt=ev.currentTarget; const key=opt.dataset.key; if(state.locked.has(key)) return;
+  const card=opt.closest('.card'); const all=card.querySelectorAll('.opt');
+  const q = MASTER.find(x=> (x.unit+'::'+x.q)===key ); const picked=+opt.dataset.i;
+  all.forEach((el,i)=>el.classList.add(i===q.correct?'right':'wrong'));
+  state.locked.add(key); state.answered++; if(picked===q.correct) state.right++;
+  card.querySelector('.explain').textContent = q.explain || '';
+  updateHUD();
+}
+
+function updateHUD(n){ const total = (typeof n==='number')? n : $$('#grid .card').length; $('#answered').textContent=state.answered; $('#right').textContent=state.right; $('#progress').textContent = total? Math.round((state.answered/total)*100):0; }
+
+// Controles
+document.getElementById('shuffle').addEventListener('click',()=>{ MASTER = MASTER.map(shuffleOptions); state.answered=0; state.right=0; state.locked.clear(); render(); window.scrollTo({top:0,behavior:'smooth'}); });
+document.getElementById('reset').addEventListener('click',()=>{ state.answered=0; state.right=0; state.locked.clear(); $$('#grid .card').forEach(c=>{ c.querySelectorAll('.opt').forEach(o=>o.classList.remove('right','wrong')); c.querySelector('.explain').textContent=''; }); updateHUD(); });
+$$('.tab').forEach(b=>b.addEventListener('click',()=>{ $$('.tab').forEach(t=>t.classList.remove('active')); b.classList.add('active'); state.tab=b.dataset.tab; state.answered=0; state.right=0; state.locked.clear(); render(); window.scrollTo({top:0,behavior:'smooth'});}));
+$('#search').addEventListener('input',()=>{ clearTimeout(window.__t); window.__t=setTimeout(()=>{ state.term=($('#search').value||'').toLowerCase(); state.answered=0; state.right=0; state.locked.clear(); render(); },160); });
+$('#toTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+$('#toBot').addEventListener('click',()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}));
+
+// Inicial
+render();
+</script>
+</body>
+</html>
